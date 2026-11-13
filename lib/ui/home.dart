@@ -15,6 +15,7 @@ import 'housing.dart';
 import 'inspector.dart';
 import 'palette.dart';
 import 'parc_tab.dart';
+import 'perf.dart';
 import 'start_params.dart';
 import 'widgets.dart';
 
@@ -34,8 +35,29 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     // la partie attend que le joueur choisisse la taille de la population
     ctrl.playing = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _askStart();
+      if (!mounted) return;
+      if (!_startFromAddress()) _askStart();
     });
+  }
+
+  /// Version web : l'adresse peut lancer la partie sans l'écran de départ, pour des mesures qu'on refait à l'identique.
+  /// « ?pop=1000 » (population), « &graine=42 », « &vitesse=16 » (jours par seconde), « &batiments=1 », « &banques=1 »,
+  /// et « &mesure » (relevé du temps par image dans la console, voir perf.dart).
+  bool _startFromAddress() {
+    final q = Uri.base.queryParameters;
+    if (q.containsKey('mesure')) FramePerf.instance.start();
+    final pop = int.tryParse(q['pop'] ?? '');
+    if (pop == null) return false;
+    final m = ctrl.sim.modules;
+    if (q.containsKey('batiments')) m.buildings = q['batiments'] != '0';
+    if (q.containsKey('banques')) m.banking = q['banques'] != '0';
+    ctrl.newGame(int.tryParse(q['graine'] ?? '')?.abs() ?? 42,
+        params: freshParams(ctrl.startParams, pop.clamp(40, 50000).toInt()));
+    final v = double.tryParse(q['vitesse'] ?? '');
+    if (v != null && v > 0) ctrl.speed = v;
+    ctrl.playing = true;
+    ctrl.touch();
+    return true;
   }
 
   /// Écran de départ : taille de la population et graine, avant de lancer la simulation.

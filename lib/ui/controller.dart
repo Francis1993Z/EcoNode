@@ -5,6 +5,7 @@ import '../engine/model.dart';
 import '../engine/sim.dart';
 import 'housing.dart';
 import 'layout.dart';
+import 'perf.dart';
 
 /// Calque « argent » : tous les flux monétaires, même si leur affichage est coupé.
 const String kMoneyLayer = r'$';
@@ -136,6 +137,7 @@ class SimController extends ChangeNotifier {
       // au plus un quart de seconde de retard : au-delà, la vitesse demandée n'est pas tenue
       final cap = speed * 0.25 < 1 ? 1.0 : speed * 0.25;
       if (_acc > cap) _acc = cap;
+      FramePerf.instance.engine(sw.elapsedMicroseconds, n);
       _daysSinceNotify += n;
       _sinceNotify += dt;
       // l'interface suit toutes les 0,12 s de temps réel, pas à chaque jour calculé

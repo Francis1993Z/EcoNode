@@ -20,6 +20,7 @@ import 'controller.dart';
 import 'format.dart';
 import 'layout.dart';
 import 'palette.dart';
+import 'perf.dart';
 
 /// Port d'entrée des services aux entreprises et des machines (ligne « Capital »).
 const String kSvcPort = '@svc';
@@ -628,6 +629,12 @@ class GraphPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final perf = FramePerf.instance.on ? (Stopwatch()..start()) : null;
+    _paint(canvas, size);
+    if (perf != null) FramePerf.instance.draw(perf.elapsedMicroseconds);
+  }
+
+  void _paint(Canvas canvas, Size size) {
     if (part == GraphPart.back) {
       canvas.drawRect(Offset.zero & size, Paint()..color = pal.paper);
       _grid(canvas, size);
@@ -655,6 +662,7 @@ class GraphPainter extends CustomPainter {
     final lod = _cluster ? -_macroStep : (_macro ? _macroStep : 0.0);
     final key = (stamp, pal, lod, showMoney, showServices, selection, layer, bundle, particles);
     if (c.back != null && c.key == key) return;
+    final perf = FramePerf.instance.on ? (Stopwatch()..start()) : null;
     final rb = ui.PictureRecorder(), rf = ui.PictureRecorder();
     final tracks = <Track>[];
     final cb = Canvas(rb), cf = Canvas(rf);
@@ -666,6 +674,7 @@ class GraphPainter extends CustomPainter {
       _nodes(cf);
     }
     c.set(rb.endRecording(), rf.endRecording(), tracks, key);
+    if (perf != null) FramePerf.instance.record(perf.elapsedMicroseconds);
   }
 
   void _fade(Canvas canvas, Rect r) {
@@ -1340,6 +1349,12 @@ class ParticlePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final perf = FramePerf.instance.on ? (Stopwatch()..start()) : null;
+    _paint(canvas, size);
+    if (perf != null) FramePerf.instance.draw(perf.elapsedMicroseconds);
+  }
+
+  void _paint(Canvas canvas, Size size) {
     if (!on || cache.tracks.isEmpty) return;
     final view = Rect.fromLTWH(-offset.dx / scale, -offset.dy / scale, size.width / scale, size.height / scale);
     canvas.save();
